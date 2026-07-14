@@ -10,7 +10,8 @@ a cargar lo ya cargado), sino solo el DELTA: las líneas que entraron al plano
 desde el corte anterior.
 
 Cada ejecución:
-  1. Lee el plano consolidado (formato factura|radicado|fecha AAAA/MM/DD).
+  1. Lee el plano consolidado (formato |factura|radicado|fecha AAAA/MM/DD,
+     cada línea inicia con pipe; se toleran planos históricos sin él).
   2. Lee el control de cortes (claves factura|radicado ya incluidas en
      cortes anteriores).
   3. Escribe SOLO las líneas nuevas en:
@@ -46,8 +47,10 @@ import re
 import sys
 from datetime import datetime
 
-# Línea válida del plano: factura(8 díg) | radicado(no vacío) | AAAA/MM/DD
-PATRON_LINEA = re.compile(r"^(\d{8})\|([^|\s][^|]*)\|(\d{4}/\d{2}/\d{2})\s*$")
+# Línea válida del plano: |factura(8 díg)|radicado(no vacío)|AAAA/MM/DD
+# El pipe inicial es opcional para tolerar planos históricos sin él;
+# el corte SIEMPRE se escribe con el pipe inicial.
+PATRON_LINEA = re.compile(r"^\|?(\d{8})\|([^|\s][^|]*)\|(\d{4}/\d{2}/\d{2})\s*$")
 
 
 def cargar_claves(ruta):
@@ -103,7 +106,8 @@ def main():
             if clave in ya_cortadas or clave in vistas:
                 continue
             vistas.add(clave)
-            delta.append((clave, linea))
+            # Normalizar: el corte siempre sale con el pipe inicial
+            delta.append((clave, f"|{m.group(1)}|{m.group(2)}|{m.group(3)}"))
 
     if not delta:
         print(json.dumps({"estado": "SIN_NOVEDAD", "registros_corte": 0,

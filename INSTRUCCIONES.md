@@ -4,7 +4,8 @@
 Solución por **Tarea Programada de Windows** (sin licencia Power Automate Premium).
 
 Esta guía deja funcionando la conversión automática de los certificados de
-radicación (PDF, XLSX, XLS, CSV) al archivo plano `factura|radicado|fecha`.
+radicación (PDF, XLSX, XLS, CSV) al archivo plano `|factura|radicado|fecha`
+(cada línea inicia con pipe, p. ej. `|11369708|A005522587|2026/07/09`).
 
 ---
 
@@ -17,7 +18,7 @@ Correo llega
   → [OneDrive] los archivos bajan solos a tu carpeta local
   → [Tarea Programada, cada 10 min] ejecuta convertir_certificados.bat
       → lee los archivos locales
-      → extrae factura|radicado|fecha de cada uno
+      → extrae |factura|radicado|fecha de cada uno
       → los agrega al plano (sin duplicar)
       → mueve los procesados a "Procesados"
       → escribe el log de trazabilidad
@@ -109,7 +110,7 @@ los lee (si no, podrían ser solo accesos en la nube y el script no los vería).
    `{"estado": "OK", "registros_nuevos": 1, ...}`
 5. Revisa que:
    - El archivo se movió de `Entrantes` a `Procesados`.
-   - En `radicacion_plano.txt` aparece la línea nueva `factura|radicado|fecha`.
+   - En `radicacion_plano.txt` aparece la línea nueva `|factura|radicado|fecha`.
    - En `log_conversion.csv` quedó registrada la conversión.
 
 **Códigos de salida:** `0` = agregó registros nuevos · `1` = corrió bien pero
