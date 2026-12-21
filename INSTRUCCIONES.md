@@ -187,17 +187,19 @@ con solo las líneas nuevas desde el corte anterior.
 ```
 plano\
     radicacion_plano.txt          (consolidado — NO se carga a Servinte)
+    rln_envios.xlsx               (relaciones de envío — exportar de Servinte)
     backups\                      (fotos diarias del consolidado)
     cortes\
         corte_2026-07-09_0500.txt     ← ESTO es lo que carga Servinte
         corte_2026-07-09_1700.txt
         control_cortes.txt            (claves ya incluidas en algún corte)
         ultimo_corte.txt              (ruta completa del último corte)
+        pendientes_relacion.txt       (facturas sin relación de envío aún)
         cargados\                     (mueve aquí cada corte tras cargarlo)
 ```
 
 **Instalación:** copia `generar_corte.py` y `generar_corte.bat` a
-`C:\Radicacion\` (no requiere librerías adicionales).
+`C:\Radicacion\` (usa `openpyxl`, ya incluida en `requirements.txt`).
 
 **Programación:** en el Programador de tareas crea UNA tarea nueva
 ("Generar corte radicacion") igual a la de conversión (misma pestaña
@@ -211,6 +213,20 @@ Acción: `C:\Radicacion\generar_corte.bat`.
 3. Al terminar OK, **mover** el corte a `cortes\cargados\` (acción
    "Move file(s)"). Así los archivos que queden sueltos en `cortes\` son
    los pendientes de cargar — si un cargue falla, el corte sigue ahí.
+
+**Fecha de la relación de envío:** ninguna factura sale en el corte con una
+fecha anterior a la de su relación de envío (Servinte la deja en `EV`).
+Antes de cada corte, exporta de Servinte la relación de envíos y guárdala
+como `plano\rln_envios.xlsx`, reemplazando la anterior. Debe traer las columnas
+`n_factura` y `fec_envio`. Para cada factura:
+- Fecha del plano igual o posterior a la de envío → sale sin cambios.
+- Fecha del plano anterior a la de envío → sale con la fecha de envío.
+- Factura que no está en el Excel → no sale; queda en
+  `cortes\pendientes_relacion.txt` y saldrá sola cuando el Excel la incluya.
+- Factura en varias relaciones → se usa la fecha de envío más reciente.
+
+Si `rln_envios.xlsx` no existe o está dañado, no se genera corte (código 2).
+El consolidado `radicacion_plano.txt` conserva la fecha del certificado.
 
 **Reglas de seguridad del corte:**
 - Un registro solo sale en UN corte (control por clave factura|radicado).
