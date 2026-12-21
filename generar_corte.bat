@@ -10,6 +10,9 @@ REM ============================================================
 REM ----------------- CONFIGURACION (edita solo esto) ----------
 set "CARPETAPLANO=C:\Users\ntafur\OneDrive - Fundacion Cardioinfantil\planos generados\plano"
 set "CODIGO=C:\Radicacion"
+REM Excel de relaciones de envio exportado de Servinte (n_factura, fec_envio).
+REM Debe estar ACTUALIZADO antes de cada corte. Sin el no se genera corte.
+set "RELACION=%CARPETAPLANO%\rln_envios.xlsx"
 REM -------------------------------------------------------------
 
 set "PLANO=%CARPETAPLANO%\radicacion_plano.txt"
@@ -28,7 +31,8 @@ where python >nul 2>&1 || set "PY=py"
 
 "%PY%" "%CODIGO%\generar_corte.py" ^
     --plano "%PLANO%" ^
-    --cortes "%CORTES%" >> "%LOGRUN%" 2>&1
+    --cortes "%CORTES%" ^
+    --relacion "%RELACION%" >> "%LOGRUN%" 2>&1
 
 set "CODIGOSALIDA=%ERRORLEVEL%"
 echo Codigo de salida: %CODIGOSALIDA%>> "%LOGRUN%"

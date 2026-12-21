@@ -3,10 +3,12 @@
 convertir_certificados.py — LaCardio · Ciclo Económico Interno
 ================================================================
 Convierte certificados/formatos de radicación de las EPS (PDF, CSV, XLS,
-XLSX) a un ARCHIVO PLANO acumulativo en formato TXT, delimitado por pipe:
+XLSX) a un ARCHIVO PLANO acumulativo en formato TXT, delimitado por pipe.
+Cada línea INICIA con un pipe:
 
-    numero_factura|id_radicacion|fecha_radicacion
+    |numero_factura|id_radicacion|fecha_radicacion
 
+(ejemplo:  |11369708|A005522587|2026/07/09 )
 con la fecha SIEMPRE normalizada a AAAA/MM/DD.
 
 Reglas de extracción heredadas de la app de validación v5 (10 convenios),
@@ -1051,7 +1053,11 @@ def cargar_existentes(ruta_txt):
     if os.path.exists(ruta_txt):
         with open(ruta_txt, encoding="utf-8") as f:
             for linea in f:
-                partes = linea.rstrip("\n").split("|")
+                linea = linea.rstrip("\n").rstrip("\r")
+                # Tolerar planos históricos SIN el pipe inicial
+                if linea.startswith("|"):
+                    linea = linea[1:]
+                partes = linea.split("|")
                 if len(partes) >= 2 and partes[0].isdigit():
                     claves.add(f"{partes[0]}|{partes[1]}")
     return claves
@@ -1153,7 +1159,7 @@ def main():
                     if clave in existentes:
                         continue
                     existentes.add(clave)
-                    nuevos.append(f"{r['factura']}|{r['radicado']}|{r['fecha']}")
+                    nuevos.append(f"|{r['factura']}|{r['radicado']}|{r['fecha']}")
                     n_nuevos += 1
         except Exception as e:
             estado_arch, aviso = "ERROR", str(e)

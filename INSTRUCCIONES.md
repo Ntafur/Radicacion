@@ -4,7 +4,8 @@
 Solución por **Tarea Programada de Windows** (sin licencia Power Automate Premium).
 
 Esta guía deja funcionando la conversión automática de los certificados de
-radicación (PDF, XLSX, XLS, CSV) al archivo plano `factura|radicado|fecha`.
+radicación (PDF, XLSX, XLS, CSV) al archivo plano `|factura|radicado|fecha`
+(cada línea inicia con pipe, p. ej. `|11369708|A005522587|2026/07/09`).
 
 ---
 
@@ -17,7 +18,7 @@ Correo llega
   → [OneDrive] los archivos bajan solos a tu carpeta local
   → [Tarea Programada, cada 10 min] ejecuta convertir_certificados.bat
       → lee los archivos locales
-      → extrae factura|radicado|fecha de cada uno
+      → extrae |factura|radicado|fecha de cada uno
       → los agrega al plano (sin duplicar)
       → mueve los procesados a "Procesados"
       → escribe el log de trazabilidad
@@ -109,7 +110,7 @@ los lee (si no, podrían ser solo accesos en la nube y el script no los vería).
    `{"estado": "OK", "registros_nuevos": 1, ...}`
 5. Revisa que:
    - El archivo se movió de `Entrantes` a `Procesados`.
-   - En `radicacion_plano.txt` aparece la línea nueva `factura|radicado|fecha`.
+   - En `radicacion_plano.txt` aparece la línea nueva `|factura|radicado|fecha`.
    - En `log_conversion.csv` quedó registrada la conversión.
 
 **Códigos de salida:** `0` = agregó registros nuevos · `1` = corrió bien pero
@@ -186,17 +187,19 @@ con solo las líneas nuevas desde el corte anterior.
 ```
 plano\
     radicacion_plano.txt          (consolidado — NO se carga a Servinte)
+    rln_envios.xlsx               (relaciones de envío — exportar de Servinte)
     backups\                      (fotos diarias del consolidado)
     cortes\
         corte_2026-07-09_0500.txt     ← ESTO es lo que carga Servinte
         corte_2026-07-09_1700.txt
         control_cortes.txt            (claves ya incluidas en algún corte)
         ultimo_corte.txt              (ruta completa del último corte)
+        pendientes_relacion.txt       (facturas sin relación de envío aún)
         cargados\                     (mueve aquí cada corte tras cargarlo)
 ```
 
 **Instalación:** copia `generar_corte.py` y `generar_corte.bat` a
-`C:\Radicacion\` (no requiere librerías adicionales).
+`C:\Radicacion\` (usa `openpyxl`, ya incluida en `requirements.txt`).
 
 **Programación:** en el Programador de tareas crea UNA tarea nueva
 ("Generar corte radicacion") igual a la de conversión (misma pestaña
@@ -210,6 +213,20 @@ Acción: `C:\Radicacion\generar_corte.bat`.
 3. Al terminar OK, **mover** el corte a `cortes\cargados\` (acción
    "Move file(s)"). Así los archivos que queden sueltos en `cortes\` son
    los pendientes de cargar — si un cargue falla, el corte sigue ahí.
+
+**Fecha de la relación de envío:** ninguna factura sale en el corte con una
+fecha anterior a la de su relación de envío (Servinte la deja en `EV`).
+Antes de cada corte, exporta de Servinte la relación de envíos y guárdala
+como `plano\rln_envios.xlsx`, reemplazando la anterior. Debe traer las columnas
+`n_factura` y `fec_envio`. Para cada factura:
+- Fecha del plano igual o posterior a la de envío → sale sin cambios.
+- Fecha del plano anterior a la de envío → sale con la fecha de envío.
+- Factura que no está en el Excel → no sale; queda en
+  `cortes\pendientes_relacion.txt` y saldrá sola cuando el Excel la incluya.
+- Factura en varias relaciones → se usa la fecha de envío más reciente.
+
+Si `rln_envios.xlsx` no existe o está dañado, no se genera corte (código 2).
+El consolidado `radicacion_plano.txt` conserva la fecha del certificado.
 
 **Reglas de seguridad del corte:**
 - Un registro solo sale en UN corte (control por clave factura|radicado).
